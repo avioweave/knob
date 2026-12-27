@@ -1,6 +1,6 @@
-// picture.js - a simple top-down drawing of the knob that follows the real controls: the outer ring and the inner
-// knob each turn by one notch per click, and the inner knob lights up while it is pushed in. Not to scale; drawn
-// from the maker's description (a small box with one dual concentric knob), not copied from photos.
+// picture.js - a simple drawing of the knobs seen from above that follows the real controls: the larger bottom knob
+// ('outer') and the smaller top knob ('inner') stacked on the same center each turn by one notch per click, and the
+// top knob lights up while it is pushed in. Not to scale; not copied from photos.
 export const PICTURE_W = 640;
 export const PICTURE_H = 300;
 const STEP = Math.PI / 12;              // 15 degrees per click in the picture (the real detent count is unknown)
@@ -23,14 +23,14 @@ export function drawPicture(ctx, s) {
   // the box
   ctx.fillStyle = '#1c2128'; ctx.strokeStyle = '#3a4048'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(cx - 130, cy - 130, 260, 260, 24); ctx.fill(); ctx.stroke();
-  // outer ring with grip ridges, turned by its click count
+  // bottom (larger) knob with grip ridges, turned by its click count; only its edge shows around the top knob
   ring(ctx, cx, cy, 100, '#2d333b', '#57606a');
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.outer * STEP);
   ctx.strokeStyle = '#6e7681'; ctx.lineWidth = 3;
   for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 84, Math.sin(a) * 84); ctx.lineTo(Math.cos(a) * 98, Math.sin(a) * 98); ctx.stroke(); }
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(0, -91, 5, 0, Math.PI * 2); ctx.fill();          // outer marker
   ctx.restore();
-  // inner knob, lit while pushed
+  // top (smaller) knob, lit while pushed in
   ring(ctx, cx, cy, 58, s.push ? '#3b5b2a' : '#22272e', s.push ? '#7ee787' : '#57606a');
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.inner * STEP);
   ctx.strokeStyle = '#8b949e'; ctx.lineWidth = 2;
@@ -39,9 +39,9 @@ export function drawPicture(ctx, s) {
   ctx.restore();
   // labels
   ctx.fillStyle = '#e6edf3'; ctx.font = '600 18px system-ui, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('Outer ring', 370, 70);
-  ctx.fillText('Inner knob', 370, 145);
-  ctx.fillText('Push', 370, 220);
+  ctx.fillText('Bottom knob (outer)', 370, 70);
+  ctx.fillText('Top knob (inner)', 370, 145);
+  ctx.fillText('Push (top knob)', 370, 220);
   ctx.font = '16px ui-monospace, monospace'; ctx.fillStyle = '#ffd166';
   ctx.fillText(`${s.outer > 0 ? '+' : ''}${s.outer} clicks`, 370, 95);
   ctx.fillStyle = '#79c0ff';

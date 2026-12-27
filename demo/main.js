@@ -10,8 +10,8 @@ function pretendControls(mock) {
   box.className = 'pretendControls';
   const btn = (label, cls, onclick) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = cls; b.onclick = onclick; return b; };
   box.append(
-    btn('Outer ⟲', 'p-outer-ccw', () => mock.turn('outer', -1)), btn('Outer ⟳', 'p-outer-cw', () => mock.turn('outer', 1)),
-    btn('Inner ⟲', 'p-inner-ccw', () => mock.turn('inner', -1)), btn('Inner ⟳', 'p-inner-cw', () => mock.turn('inner', 1)));
+    btn('Bottom ⟲', 'p-outer-ccw', () => mock.turn('outer', -1)), btn('Bottom ⟳', 'p-outer-cw', () => mock.turn('outer', 1)),
+    btn('Top ⟲', 'p-inner-ccw', () => mock.turn('inner', -1)), btn('Top ⟳', 'p-inner-cw', () => mock.turn('inner', 1)));
   const push = btn('Push (hold)', 'p-push', null);
   push.onpointerdown = () => mock.push(true);
   push.onpointerup = push.onpointerleave = () => { if (mock.pressed.has(5)) mock.push(false); };

@@ -4,8 +4,8 @@ AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
-This library reads a small USB knob box straight from a web page: a big **outer ring**, a small **inner knob** on
-the same shaft, and a **push button** inside the inner knob. It turns the device's raw reports into plain events
+This library reads a small USB knob box straight from a web page: two knobs stacked on the same center, a smaller
+**top knob** that also pushes in as a **button**, and a larger **bottom knob** under it. It turns the device's raw reports into plain events
 (`turn` with +1 or -1 per click, `button` pressed or released) through a mapping table you can edit or *teach*, and
 it shows you every raw report so you can see exactly what the hardware says. Plain JavaScript modules (WebHID, with a
 Gamepad API fallback), no dependencies, no build step. **Input only:** the library never sends anything to the device.
@@ -23,23 +23,28 @@ only to say which hardware this was written for.
 ## What the knob is
 
 In a real airplane the cockpit is full of round knobs: one to tune the radio, one to set the heading bug, one to
-set the altimeter. Many of them are **dual concentric knobs**: two knobs stacked on one shaft, a big one behind a
-small one. On a radio, the big ring changes the whole megahertz (118, 119, 120 ...) and the small knob the decimals
-(.025, .050 ...). Pushing the small knob often does a third job, like swapping the active and standby frequency.
+set the altimeter. Many of them are **dual knobs**: two knobs stacked on the same center, a smaller one on top of a
+larger one. On a radio, the larger knob changes the whole megahertz (118, 119, 120 ...) and the smaller top knob the
+decimals (.025, .050 ...). Pushing the top knob in often does a third job, like swapping the active and standby
+frequency.
 
-The device is one such knob on a small box. In flight simulators it is used next to a touch screen full of pretend
+The device is one such pair of knobs on a small box. In flight simulators it is used next to a touch screen full of pretend
 instruments: you touch (or click) the knob you want on the screen, then turn the real knob, which feels far more
 like flying than dragging with a mouse. The knobs have no end stop: they click round and round forever, and each
-click is one step. The box knows nothing about radios or airplanes; it only says "outer ring, one click clockwise".
+click is one step. The box knows nothing about radios or airplanes; it only says "bottom knob, one click clockwise".
 Your page decides what that click means. The demo just counts clicks and turns a picture.
 
 ### A tour of the controls, for people who have never flown
 
+The library calls the two knobs **`inner`** and **`outer`**: `inner` is the smaller **top** knob and `outer` is the
+larger **bottom** knob under it (seen from above, the top knob sits inside the bottom knob's edge). These are only
+labels; they say nothing about how the inside is built.
+
 | Control | What you do | What the library reports |
 | --- | --- | --- |
-| **Outer ring** (big) | Turn it; it clicks at each step | `turn` `{ control: 'outer', delta: +1 }` per clockwise click, `-1` counter-clockwise |
-| **Inner knob** (small) | Turn it; it clicks at each step | `turn` `{ control: 'inner', delta: ±1 }` |
-| **Push** | Press the inner knob in | `button` `{ control: 'push', pressed: true }`, then `false` when you let go |
+| **Bottom knob** (larger; `outer`) | Turn it; it clicks at each step | `turn` `{ control: 'outer', delta: +1 }` per clockwise click, `-1` counter-clockwise |
+| **Top knob** (smaller; `inner`) | Turn it; it clicks at each step | `turn` `{ control: 'inner', delta: ±1 }` |
+| **Push** | Press the top knob in | `button` `{ control: 'push', pressed: true }`, then `false` when you let go |
 
 There are **no lights, screens or motors** on it (confirmed by the owner of the test unit, and none of the sources
 mention any), so there is nothing to send to it. The mounting screws and the USB-C cable are the whole kit.
@@ -49,7 +54,8 @@ mention any), so there is nothing to send to it. The mounting screws and the USB
 One real Knobster, described by its owner and then plugged into a Mac and read in Chrome with the AvioWeave USB
 tester's WebUSB **Describe only** (the browser's copy of the USB descriptors; nothing opened, claimed or sent):
 
-- **The controls**, in the owner's words: it "has 2 rotary dials and a center button".
+- **The controls**, in the owner's words: it "has 2 rotary dials and a center button", and "knobs are centered on
+  top of each other, but i doubt they share the same shaft, as the top knob can be pressed in to click a button".
 - **Ids and maker:** vendor **0x16D0**, product **0x0E8A**, manufacturer string "Sim Innovations B.V.".
 - **Device:** class 0x00 (the class is defined per interface), USB 2.0.0, device version 1.0.0, 1 configuration.
 - **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface.
@@ -118,8 +124,8 @@ Quit Air Manager, Air Player, KnobFS/KnobXP and any other program that may hold 
    and do the same as step 2.
 4. If it is still not there: click **Is it a plain USB device? (read only)**, pick the knob, and paste back the
    text that appears under the buttons. (This settles "vendor specific" versus HID.)
-5. Only if a card appeared: turn the **outer ring** three clicks clockwise, then three counter-clockwise; do the
-   same with the **inner knob**; press and release the knob once. Then click **Copy report** again and paste it: the
+5. Only if a card appeared: turn the **bottom knob** three clicks clockwise, then three counter-clockwise; do the
+   same with the **top knob**; press the top knob in and let go once. Then click **Copy report** again and paste it: the
    raw report lines show which buttons or axes each move uses.
 6. If the clicks land on the wrong control, use **Teach** for each row and follow the yellow prompt. Write down
    what it learned.
@@ -135,14 +141,15 @@ Serve `index.html` through any web server (static files, relative paths):
 python3 -m http.server 8000     # then open http://localhost:8000/
 ```
 
-Click **Try without hardware** for a pretend knob with on-screen buttons (Outer ⟲ ⟳, Inner ⟲ ⟳, Push), or add
+Click **Try without hardware** for a pretend knob with on-screen buttons (Bottom ⟲ ⟳, Top ⟲ ⟳, Push), or add
 `?mock=1` to the address for a pretend knob behind the **Connect** button (the same code path as a real one). The
 pretend knob's HID description is **made up** (8 one-bit buttons in report 1); it is replaced once the real one has
 been read.
 
 Each connected knob gets a card with:
 
-- **The picture**: the outer ring and inner knob turn one notch per click, the inner knob lights green while pushed.
+- **The picture**, seen from above: the larger bottom knob and the smaller top knob turn one notch per click; the
+  top knob lights green while pushed in.
 - **Mapping**: which button (or axis) is each control, with **Teach**, lists to pick from, and **Back to the default
   guess**.
 - **Lab**: **Ask the device** prints the vendor and product ids and the full HID description, item by item (bit
@@ -195,7 +202,7 @@ knobs.reconnect();                                     // next visit: reopens al
   - `values` (`{ inner: clicks so far, outer: clicks so far, push: true/false }`), `rawLog` (last 200 reports)
   - `mapping`, `setMapping(name, entry)`, `setMappings(table)`, `resetMapping()`, `teach(name)`, `cancelTeach()`
   - `diagnostics()` (the Copy report text), `close()`, `forget()`, `userData`
-- `createMockKnobs(n)`: pretend knobs for tests (`turn(ring, steps)`, `push(down)`, `press`, `release`, `click`,
+- `createMockKnobs(n)`: pretend knobs for tests (`turn(knob, steps)`, `push(down)`, `press`, `release`, `click`,
   `raw`, `asGamepad`, `unplug`, `plugIn`, `counts`).
 - `describeUsbDevice(usbDevice)`: the read-only USB description text.
 - Pure helpers: `inputLayout`, `decodeInputReport`, `encodeInputReport`, `describeDevice`, `layoutSummary`
@@ -244,7 +251,8 @@ this product, so the same code reads any layout a batch of devices happens to us
 
 | Fact | Confidence | Source |
 | --- | --- | --- |
-| Dual rotary encoder (outer and inner knob) with a push button | High | Sim Innovations product page and user manual |
+| Two rotary knobs (outer and inner) with a push button | High | Sim Innovations product page and user manual |
+| Two knobs stacked on the same center: a smaller top knob that pushes in as the button, a larger knob under it | High | owner's unit |
 | Connects by USB-C (USB 2.0 or 3.x), cable 1.5 m included, "no need for installing additional drivers" | High | user manual, product page |
 | No Bluetooth or wireless | High (no source mentions any; cable only) | product page, box contents lists |
 | No lights or other outputs | High | owner of the test unit; no source mentions any |

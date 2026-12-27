@@ -1,7 +1,8 @@
 // knob.js - the knob controller: its controls, the starting mapping guess, and a Knobs class ready to use.
 //
-// A dual concentric knob: a big OUTER ring and a small INNER knob on the same shaft, each turning in clicks
-// (detents) with no end stop, and the inner knob also pushes in like a button.
+// Two knobs stacked on the same center: a smaller top knob ('inner') that also pushes in as the button, and a larger
+// knob under it ('outer'). Each turns in clicks (detents) with no end stop. 'inner'/'outer' are only labels for
+// top/bottom; nothing here assumes how the inside is built.
 //
 // The starting mapping is a GUESS (no public source gives this device's HID layout): many hobby knob boxes report
 // each click as a short press of a button, one button per direction. Click Teach in the demo, or call
@@ -11,9 +12,9 @@ import { createMockDevices } from './mock.js';
 import { VERSION } from './index.js';
 
 export const KNOB_CONTROLS = [
-  { name: 'inner', kind: 'turn', label: 'the inner (small) knob' },
-  { name: 'outer', kind: 'turn', label: 'the outer (big) ring' },
-  { name: 'push', kind: 'button', label: 'the knob push (press the inner knob in)' },
+  { name: 'inner', kind: 'turn', label: 'the top (smaller) knob' },
+  { name: 'outer', kind: 'turn', label: 'the bottom (larger) knob' },
+  { name: 'push', kind: 'button', label: 'the knob push (press the top knob in)' },
 ];
 
 export const DEFAULT_KNOB_MAPPING = {
@@ -47,13 +48,13 @@ export class Knobs extends Controllers {
   }
 }
 
-/** n pretend knobs (made-up descriptor above). Mock methods: turn(ring, steps), push(), let go: release(5). */
+/** n pretend knobs (made-up descriptor above). Mock methods: turn(knob, steps) ('inner' = top, 'outer' = bottom), push(), let go: release(5). */
 export function createMockKnobs(n = 1, opts = {}) {
   const bus = createMockDevices(n, { collections: MOCK_KNOB_COLLECTIONS, productName: 'Knob (mock)', ...opts });
   for (const m of bus.devices) {
     // steps > 0 = clockwise; each click = one report with the button down, one with it up (default mapping)
-    m.turn = (ring, steps = 1) => {
-      const map = DEFAULT_KNOB_MAPPING[ring];
+    m.turn = (knob, steps = 1) => {
+      const map = DEFAULT_KNOB_MAPPING[knob];
       for (let i = 0; i < Math.abs(steps); i++) m.click(steps > 0 ? map.cw : map.ccw);
     };
     m.push = (down = true) => m.hold(DEFAULT_KNOB_MAPPING.push.button, down);

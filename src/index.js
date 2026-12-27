@@ -1,4 +1,4 @@
-// AvioWeave Knob: read a USB dual concentric knob (two rings and a push button) from a web page.
+// AvioWeave Knob: read a USB dual knob (two knobs stacked on the same center, the top one also a push button) from a web page.
 // Plain ES modules, no build step. Input only: the library never sends anything to the device.
 export const VERSION = '0.1.0';
 

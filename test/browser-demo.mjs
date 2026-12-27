@@ -62,10 +62,10 @@ const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() =
 check('Copy report: descriptor, mapping, raw reports', /== Ask the device/.test(copied) && /inner \(turn\): buttons 1/.test(copied) && /== Raw reports/.test(copied));
 check('Copy report reached the clipboard', clip === copied);
 
-// ---- 3. Teach the inner knob with the outer ring's buttons, then turn
+// ---- 3. Teach the top (inner) knob with the bottom (outer) knob's buttons, then turn
 await page.click('.row-inner .teach');
 await wait();
-check('Teach prompt', /inner \(small\) knob one click clockwise/.test(await page.textContent('.card .prompt')));
+check('Teach prompt', /top \(smaller\) knob one click clockwise/.test(await page.textContent('.card .prompt')));
 await page.click('.p-outer-cw'); await wait(); await page.click('.p-outer-ccw'); await wait();
 const map = await page.evaluate(() => window.demo.pretend.device.mapping.inner);
 check('Teach learned buttons 3 / 4', map.cw === 3 && map.ccw === 4, JSON.stringify(map));
@@ -83,7 +83,7 @@ await page.waitForSelector('.card h3');
 check('Connect opens knob 1', /knob 1/.test(await page.textContent('.card h3')));
 await page.evaluate(() => window.demo.bus.devices[0].turn('outer', 3));
 await wait();
-check('mock knob turns the outer ring', (await page.evaluate(() => [...window.demo.cards.keys()][0].values.outer)) === 3);
+check('mock knob turns the bottom (outer) knob', (await page.evaluate(() => [...window.demo.cards.keys()][0].values.outer)) === 3);
 check('log line per click', /knob 1: outer \+1 \(clockwise\)/.test(await page.textContent('#log')));
 const filters = await page.evaluate(() => window.demo.bus.requests[0].filters);
 check('chooser filter: any game controller', filters.some((f) => f.usagePage === 1 && f.usage === 4) && filters.some((f) => f.usage === 5));
