@@ -46,9 +46,10 @@ mention any), so there is nothing to send to it. The mounting screws and the USB
 
 ## Seen on a real knob
 
-One real Knobster, plugged into a Mac and read in Chrome with the AvioWeave USB tester's WebUSB **Describe only**
-(the browser's copy of the USB descriptors; nothing opened, claimed or sent):
+One real Knobster, described by its owner and then plugged into a Mac and read in Chrome with the AvioWeave USB
+tester's WebUSB **Describe only** (the browser's copy of the USB descriptors; nothing opened, claimed or sent):
 
+- **The controls**, in the owner's words: it "has 2 rotary dials and a center button".
 - **Ids and maker:** vendor **0x16D0**, product **0x0E8A**, manufacturer string "Sim Innovations B.V.".
 - **Device:** class 0x00 (the class is defined per interface), USB 2.0.0, device version 1.0.0, 1 configuration.
 - **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface.
