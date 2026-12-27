@@ -13,12 +13,12 @@ Gamepad API fallback), no dependencies, no build step. **Input only:** the libra
 Written for the **Sim Innovations Knobster**. Not made, endorsed or supported by Sim Innovations; the name is used
 only to say which hardware this was written for.
 
-> Status: 0.1.0, early. Built from public information and tested against pretend (mock) knobs only. **Not yet
-> tested on real hardware** (see Tested hardware). Read "Will the browser see it?" below before you plug one in:
-> public sources say the commercial unit is *not* a HID game controller, which would mean WebHID cannot read it.
-> It comes from a small maker, and there are several versions (older, V2, do-it-yourself), so the USB layout may
-> differ from one batch or version to the next: the library reads whatever layout the device describes, and the
-> mapping table can be taught.
+> Status: 0.1.0, early. **A real Knobster is confirmed not to be a HID device**, so this library cannot read it
+> yet. Its USB descriptors, read in Chrome on macOS, show a vendor-specific interface with two bulk endpoints (see
+> "Seen on a real knob"), and turning the knobs shows nothing in WebHID. Reading it needs WebUSB plus the start-up
+> messages the device waits for, and we don't have those (see "Will the browser see it?"). The library itself works
+> with any HID knob box and is tested against pretend (mock) knobs. There are several Knobster versions (older, V2,
+> do-it-yourself), and another version may describe itself differently.
 
 ## What the knob is
 
@@ -44,18 +44,33 @@ Your page decides what that click means. The demo just counts clicks and turns a
 There are **no lights, screens or motors** on it (confirmed by the owner of the test unit, and none of the sources
 mention any), so there is nothing to send to it. The mounting screws and the USB-C cable are the whole kit.
 
+## Seen on a real knob
+
+One real Knobster, plugged into a Mac and read in Chrome with the AvioWeave USB tester's WebUSB **Describe only**
+(the browser's copy of the USB descriptors; nothing opened, claimed or sent):
+
+- **Ids and maker:** vendor **0x16D0**, product **0x0E8A**, manufacturer string "Sim Innovations B.V.".
+- **Device:** class 0x00 (the class is defined per interface), USB 2.0.0, device version 1.0.0, 1 configuration.
+- **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface.
+- **Endpoints:** bulk IN **0x83** and bulk OUT **0x04**, **16 bytes** each.
+- **WebHID:** turning the knobs showed nothing in the tester's WebHID tab.
+
+So the knob is **not a HID game controller**: WebHID can't read it and the Gamepad API won't see it. These facts
+match what public sources said (below), except that the vendor-specific class sits on the interface rather than on
+the whole device.
+
 ## Will the browser see it?
 
-This is the most important open question, and the research does not agree with the first guess.
+No, not as a HID device: see "Seen on a real knob" above. This section keeps the reasoning that led there.
 
 - **The first guess** (from the owner): small sim-hardware makers often build on Arduino-style boards running a
   joystick program, which show up as an ordinary USB game controller. A web page can read those with WebHID (or the
   Gamepad API) and no driver. This library is written for that case, and it reads whatever layout the device
   describes, so it does not need to know the bytes in advance.
-- **What public sources say** about the commercial unit: it enumerates as USB `16d0:0e8a` with device class `ff`
-  ("vendor specific"), one interface with two *bulk* endpoints, and no HID interface at all (linux-hardware.org's
-  device page; AeroCommons' bench article). A vendor-specific device is not a game controller: **WebHID will not
-  list it and the Gamepad API will not see it.** AeroCommons also reports that it stays silent until the computer
+- **What public sources said**, now confirmed on a real knob: it enumerates as USB `16d0:0e8a`, vendor specific,
+  with two *bulk* endpoints and no HID interface (linux-hardware.org's device page; AeroCommons' bench article). A
+  vendor-specific device is not a game controller: **WebHID will not list it and the Gamepad API will not see it.**
+  Not yet seen on our unit: AeroCommons also reports that it stays silent until the computer
   sends it a start-up sequence and then keeps re-sending a configuration message about every 0.9 seconds. Sim
   Innovations publishes a Windows library for it (libknobster) but not the wire protocol.
 - **The demo settles it in one click.** If **Connect knob** and then **Show every HID device** do not list the knob,
@@ -63,13 +78,16 @@ This is the most important open question, and the research does not agree with t
   descriptors (vendor, product, class, interfaces, endpoints), which the browser already knows *without opening the
   device*. Nothing is opened, claimed or sent.
 
-If the real knob turns out to be vendor-specific, this library cannot read it as it stands: that needs WebUSB plus
+The real knob is vendor-specific, so this library cannot read it as it stands: that needs WebUSB plus
 the start-up and configuration messages, and the only public copy of those messages we found is in a GPL-licensed
 project that this white-room library does not read (see White room). The honest next step would be to ask Sim
 Innovations, who write on their product page that they "would love other applications to use the Knobster", for
 permission to use the protocol. An older Knobster and the do-it-yourself version also exist (Sim Innovations' KnobFS
 page says KnobFS works only with the "Knobster V2", "not ... the old and the DIY Knobster"), and they may describe
 themselves differently. Write down which one you have.
+
+The read-only USB look in this demo (**Is it a plain USB device? (read only)**) and the USB tester's **Describe
+only** are safe to run on any unit: they read only what the browser already knows.
 
 ## About the name
 
@@ -84,11 +102,11 @@ small makers; linux-hardware.org names the subsystem "Sim Innovations").
 
 | System | Status |
 | --- | --- |
-| macOS + Chrome | **Not yet tested on real hardware.** |
+| macOS + Chrome | **Descriptors read** (WebUSB, read only): vendor-specific, not HID, so this library can't read the knob yet. Knob turns not read: the device waits for start-up messages we don't have. See "Seen on a real knob". |
 | Windows + Chrome/Edge | Not yet tested on real hardware. |
 | Linux + Chrome | Not yet tested on real hardware. |
 
-### Hands-on test (for the first time on real hardware)
+### Hands-on test (for another unit or version)
 
 Quit Air Manager, Air Player, KnobFS/KnobXP and any other program that may hold the knob first.
 
@@ -229,13 +247,15 @@ this product, so the same code reads any layout a batch of devices happens to us
 | Connects by USB-C (USB 2.0 or 3.x), cable 1.5 m included, "no need for installing additional drivers" | High | user manual, product page |
 | No Bluetooth or wireless | High (no source mentions any; cable only) | product page, box contents lists |
 | No lights or other outputs | High | owner of the test unit; no source mentions any |
-| USB id `16d0:0e8a`, vendor "MCS", subsystem "Sim Innovations" | Medium-high (one hardware probe plus one article agree) | linux-hardware.org, AeroCommons |
-| Device class `ff` (vendor specific), one interface, bulk endpoints OUT `0x04` / IN `0x83`, 16-byte packets, **not HID** | Medium (one bench article; matches the class on linux-hardware.org) | AeroCommons, linux-hardware.org |
+| USB id `16d0:0e8a`, manufacturer "Sim Innovations B.V." | High | owner's unit (also linux-hardware.org, AeroCommons) |
+| Device class 0x00 (per interface), USB 2.0.0, device version 1.0.0, 1 configuration | High | owner's unit |
+| Interface 0 class/subclass/protocol `ff/ff/ff` (vendor specific), bulk endpoints IN `0x83` / OUT `0x04`, 16-byte packets, **not HID** | High | owner's unit (also AeroCommons, linux-hardware.org) |
+| Turning the knobs shows nothing in WebHID | High | owner's unit |
 | Needs a start-up sequence and a repeating configuration message from the computer before it sends anything | Medium (one bench article) | AeroCommons |
 | Vendor library speaks of "minor"/"major" dial CW/CCW and button pressed/released events, and a channel A to P | High (vendor header file) | libknobster `libknobster.h` |
 | Older Windows 7 installs miss the "necessary USB drivers" (suggests the generic WinUSB driver) | Low (our reading of the FAQ) | user manual FAQ |
 | An older Knobster and a DIY Knobster exist and differ from V2 | Medium | Sim Innovations KnobFS wiki page |
-| How the test unit describes itself to Chrome | **Unknown**: run the hands-on test | - |
+| How the test unit describes itself to Chrome | High: see "Seen on a real knob" | owner's unit |
 
 ### Sources
 
