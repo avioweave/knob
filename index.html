@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Knob demo</title>
+<meta name="description" content="Read a USB dual concentric knob (two rings and a push button) in the browser, and copy its USB HID description.">
+<link rel="stylesheet" href="demo/style.css">
+</head>
+<body>
+<header>
+  <h1>AvioWeave Knob <small>demo</small></h1>
+  <p>A small USB box with one dual knob: a big outer ring, a small inner knob, and a push button inside the inner
+     knob. Plug it in, click <b>Connect knob</b>, and turn it: the picture follows. The <b>Lab</b> under the
+     picture shows what the knob says about itself and every raw report it sends; <b>Copy report</b> puts it all
+     on the clipboard. No knob? Click <b>Try without hardware</b>.
+     <a href="https://github.com/lewismoten/avioweave-knob">Source and documentation</a></p>
+</header>
+
+<main>
+  <section id="connectBox">
+    <button type="button" id="connect">Connect knob</button>
+    <button type="button" id="connectAny" title="List every HID device the browser allows, not only game controllers">Show every HID device</button>
+    <button type="button" id="useGamepad" title="Read it through the Gamepad API instead (no HID description)">Use as game controller instead</button>
+    <button type="button" id="usbProbe" title="List every USB device and show the chosen one's descriptors. Read only: nothing is opened or sent.">Is it a plain USB device? (read only)</button>
+    <button type="button" id="forgetAll" title="Disconnect every device and make the browser forget them">Forget all</button>
+    <button type="button" id="pretend">Try without hardware</button>
+    <p class="hint">The chooser lists USB game controllers. If the knob is not in the list, try <b>Show every HID
+       device</b>; if it is not there either, <b>Is it a plain USB device?</b> tells us how it describes itself
+       (public sources say the commercial knob is a vendor-specific USB device, which WebHID cannot read).</p>
+  </section>
+  <pre id="usbOut" class="usbOut"></pre>
+  <p id="noHid" hidden>This browser can't talk to USB HID devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a
+    computer (over https or localhost), or try <b>Use as game controller instead</b>.</p>
+
+  <section id="cards"></section>
+
+  <section>
+    <h3>Knob log</h3>
+    <ul id="log" class="log"></ul>
+  </section>
+</main>
+<script type="module" src="demo/main.js"></script>
+</body>
+</html>
