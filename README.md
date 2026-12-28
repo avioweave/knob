@@ -35,6 +35,20 @@ like flying than dragging with a mouse. The knobs have no end stop: they click r
 click is one step. The box knows nothing about radios or airplanes; it only says "bottom knob, one click clockwise".
 Your page decides what that click means. The demo just counts clicks and turns a picture.
 
+### Not just for airplanes
+
+Nothing about the knob is tied to flying. It is two endless knobs and a push button, and this library turns them into
+plain `turn`, `press` and `release` events, so you can use it for just about anything you can put your mind to:
+
+- scrub through a video or an audio track, with the big knob for seconds and the small knob for single frames
+- set a volume, a brightness or a color, coarse on the bottom knob and fine on the top
+- zoom and pan a map, a photo or a 3D view
+- step through slides, a playlist, or a long list, and push to pick
+- tune a synthesizer or a sound effect, or nudge values while you are designing something
+- drive a game: aim, steer, select, fire
+
+The airplane words in this README (radios, heading bugs) are only there because that is where the knob came from.
+
 ### A tour of the controls, for people who have never flown
 
 The library calls the two knobs **`inner`** and **`outer`**: `inner` is the smaller **top** knob and `outer` is the
@@ -113,7 +127,9 @@ MCS shares out to small makers; linux-hardware.org names the subsystem "Sim Inno
 
 ## Try the demo
 
-Serve the folder through any web server (static files, relative paths) and open it in Chrome or Edge:
+Live demo: **https://lewismoten.github.io/avioweave-knob/** (Chrome or Edge; WebUSB needs a secure page).
+
+Or serve the folder through any web server (static files, relative paths) and open it in Chrome or Edge:
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000/
