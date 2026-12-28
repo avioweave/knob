@@ -1,5 +1,7 @@
 # AvioWeave Knob
 
+![AvioWeave Knob: From browser to cockpit. A black box with two stacked knobs and a USB-C port.](docs/social-preview-640.jpg)
+
 AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator peripherals. AvioWeave is a collection
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
