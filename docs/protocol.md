@@ -197,6 +197,7 @@ The 100 ms gap and the 3000 ms reply limit both use the computer's wall clock in
 - The byte after `0B`/`0C` is the **device id** that was configured (not a pin). The byte after `0D`/`0E` is the
   **pin**. Read.
 - One frame = one step or one button change; there are no counts or bit fields. Seen on a real knob: each detent sends its own frame (turning gave a run of repeated `0B 00` frames).
+- Seen on a real knob (counted by the owner): both knobs click into 16 positions per full turn, so 16 turn frames = one full turn. Each knob has 12 ridges.
 - On the real knob every event came as **one frame per IN packet**: `04 ff 02 0b 00` + stale junk. Several frames in
   one packet are allowed by the framing rules, so a receiver should still handle them (and frames split across
   packets). Seen on a real knob (one per packet); the rest Read.

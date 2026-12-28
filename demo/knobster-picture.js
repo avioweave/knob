@@ -2,7 +2,10 @@
 // and the smaller top knob ('inner') each turn one notch per click, the top knob lights green while pushed in, and
 // the last turn shows a short arrow. Not to scale; not copied from photos.
 export const SIZE = 560;
-const STEP = Math.PI / 12;              // 15 degrees per click in the picture (the real detent count isn't known)
+// Seen on a real knob: each knob has 12 ridges and clicks into 16 positions per full turn (22.5 degrees per click).
+export const CLICKS_PER_TURN = 16;
+export const RIDGES = 12;
+const STEP = (Math.PI * 2) / CLICKS_PER_TURN;
 
 function disc(ctx, r, fill, stroke, w = 2) {
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
@@ -39,13 +42,13 @@ export function drawKnobs(ctx, s) {
   // bottom (larger) knob, turned by its click count; only its edge shows around the top knob
   disc(ctx, 190, '#2d333b', '#57606a', 3);
   ctx.save(); ctx.rotate(s.outer * STEP);
-  ridges(ctx, 30, 160, 186, '#6e7681', 4);
+  ridges(ctx, RIDGES, 160, 186, '#6e7681', 6);
   ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(0, -173, 9, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   // top (smaller) knob, lit while pushed in
   disc(ctx, 112, s.push ? '#3b5b2a' : '#22272e', s.push ? '#7ee787' : '#57606a', s.push ? 5 : 3);
   ctx.save(); ctx.rotate(s.inner * STEP);
-  ridges(ctx, 20, 90, 108, '#8b949e', 3);
+  ridges(ctx, RIDGES, 90, 108, '#8b949e', 5);
   ctx.fillStyle = '#79c0ff'; ctx.fillRect(-5, -96, 10, 40);
   ctx.restore();
   // the last turn, as an arrow that fades over half a second

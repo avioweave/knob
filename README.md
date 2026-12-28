@@ -72,6 +72,8 @@ tester's WebUSB tab. The device's serial number is deliberately not written down
 
 - **The controls**, in the owner's words: it "has 2 rotary dials and a center button", and "knobs are centered on
   top of each other, but i doubt they share the same shaft, as the top knob can be pressed in to click a button".
+- **Clicks per turn:** both knobs have 12 ridges and click into **16 positions per full turn** (22.5 degrees per
+  click), as counted by the owner. One click is one `turn` event, so 16 events make one full turn.
 - **Ids and maker:** vendor **0x16D0**, product **0x0E8A**, manufacturer string "Sim Innovations B.V.".
 - **Device:** class 0x00 (the class is defined per interface), USB 2.0.0, device version 1.0.0, 1 configuration.
 - **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface,

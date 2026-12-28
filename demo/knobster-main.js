@@ -20,8 +20,9 @@ window.demo = demo;
 const ctx = $('picture').getContext('2d');
 let last = null, queued = false;
 // The picture eases each knob toward its new position instead of jumping a whole click at once. A jump made the top
-// knob's ridges look like they turned backward: one click turns it 15 degrees, but its ridges are 18 degrees apart,
-// so the nearest ridge appears to have slid 3 degrees the other way (the wagon-wheel effect). Seeing the motion fixes it.
+// knob's ridges look like they turned backward: a click turns a knob 22.5 degrees (16 clicks per turn) but its 12
+// ridges are 30 degrees apart, so the nearest ridge appears to slide 7.5 degrees the other way (the wagon-wheel
+// effect). Seeing the motion fixes it.
 const EASE_MS = 90;                    // roughly how long one click takes to settle on screen
 const shown = { inner: 0, outer: 0 };  // where the picture currently draws each knob, in clicks (may be fractional)
 let lastFrame = 0;

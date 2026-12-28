@@ -3,7 +3,7 @@
 // top knob lights up while it is pushed in. Not to scale; not copied from photos.
 export const PICTURE_W = 640;
 export const PICTURE_H = 300;
-const STEP = Math.PI / 12;              // 15 degrees per click in the picture (the real detent count is unknown)
+const STEP = (Math.PI * 2) / 16;         // 22.5 degrees per click: the Knobster V2 clicks 16 times per full turn (other knob boxes may differ)
 
 /** What the picture shows, from a Controller: turn counts and the push state. */
 export function viewState(device) {
