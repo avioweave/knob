@@ -268,7 +268,12 @@ The device's serial number is deliberately not recorded anywhere.
   inner (small) knob roles, push button on the inner knob.
 - AeroCommons, Knobster V2 Encoder Drives pyEfis on a Linux Bench,
   https://aerocommons.org/articles/2026-10-14-knobster-zero-events-linux-efis/ (CC BY-NC-SA 4.0, facts only): the
-  knob needs a start-up sequence and a configuration message repeated about every 0.9 s.
+  knob needs a start-up sequence and a configuration message repeated about every 0.9 s. Their bytes match ours
+  (hello `ff 01 01`, reply `02 07 00 07 05 05 00 02 03`, `ff 01 16`, the set-up ending `ff 07 04 01 01 02 02 03 02`
+  for the bottom knob, and the same event frames). How it fits with our finding that no repeats were needed: their
+  failed reader sent only hello and `16`, without the pin set-up lines, and got no events; ours sent the set-up
+  lines once and the knob kept reporting. So the set-up must be sent at least once; on the owner's knob it did not
+  have to repeat (see section 6.3). They did not test a single pass.
 - The owner's own unit (USB tester: Describe, a silent claim-and-poll, then the start-up and set-up above):
   interface `ff/ff/ff`, endpoints `0x04` and `0x83`, 16 bytes, the hello reply, the events and the dial mapping
   (section 11).
