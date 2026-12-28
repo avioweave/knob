@@ -1,5 +1,5 @@
-// Browser test for the demo page (headless Chromium via Playwright).
-//   python3 -m http.server 18741   then   node test/browser-demo.mjs http://127.0.0.1:18741/ [out-dir]
+// Browser test for the HID lab page (hid.html) (headless Chromium via Playwright).
+//   python3 -m http.server 18741   then   node test/browser-hid-lab.mjs http://127.0.0.1:18741/ [out-dir]
 // Uses the pretend knob (on-screen buttons -> mock HID reports -> descriptor decoding -> mapping -> picture), the
 // lab, Teach, ?mock=1 (pretend knob behind Connect), the Gamepad API fallback and the read-only USB look.
 // Prints a pass/fail count and exits non-zero on any failure.
@@ -24,9 +24,9 @@ const wait = (ms = 150) => page.waitForTimeout(ms);
 const values = () => page.evaluate(() => ({ ...window.demo.pretend?.device.values }));
 
 // ---- 1. the page, and the pretend knob
-await page.goto(base);
+await page.goto(base + 'hid.html');
 await page.waitForFunction(() => window.demo);
-check('title', (await page.title()) === 'AvioWeave Knob demo');
+check('title', (await page.title()) === 'AvioWeave Knob HID lab');
 await page.click('#pretend');
 await page.waitForSelector('.card .p-inner-cw');
 await page.click('.p-inner-cw'); await page.click('.p-inner-cw'); await page.click('.p-outer-ccw');
@@ -76,7 +76,7 @@ check('mapping lists edit the table', (await page.evaluate(() => window.demo.pre
 await page.screenshot({ path: `${out}/knob-demo.png`, fullPage: true });
 
 // ---- 4. ?mock=1: a pretend knob behind Connect (the real code path)
-await page.goto(base + '?mock=1');
+await page.goto(base + 'hid.html?mock=1');
 await page.waitForFunction(() => window.demo);
 await page.click('#connect');
 await page.waitForSelector('.card h3');
@@ -106,7 +106,7 @@ const usb = await page.textContent('#usbOut');
 check('USB look: vendor specific, endpoints, not opened', /vendor specific/.test(usb) && /endpoint 3 in bulk/.test(usb) && !(await page.evaluate(() => window.usbOpened)));
 
 // ---- 5. Gamepad API fallback
-await page.goto(base + '?mock=1&padreveal=1');
+await page.goto(base + 'hid.html?mock=1&padreveal=1');
 await page.waitForFunction(() => window.demo);
 await page.click('#useGamepad');
 await page.waitForSelector('.card h3');
@@ -116,7 +116,7 @@ check('game controller: no HID description, says why', /Gamepad API gives no HID
 
 // ---- 6. phone width
 await page.setViewportSize({ width: 390, height: 800 });
-await page.goto(base);
+await page.goto(base + 'hid.html');
 await page.waitForFunction(() => window.demo);
 await page.click('#pretend');
 await page.waitForSelector('.card canvas');

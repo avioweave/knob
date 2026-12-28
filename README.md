@@ -4,22 +4,22 @@ AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
-This library reads a small USB knob box straight from a web page: two knobs stacked on the same center, a smaller
-**top knob** that also pushes in as a **button**, and a larger **bottom knob** under it. It turns the device's raw reports into plain events
-(`turn` with +1 or -1 per click, `button` pressed or released) through a mapping table you can edit or *teach*, and
-it shows you every raw report so you can see exactly what the hardware says. Plain JavaScript modules (WebHID, with a
-Gamepad API fallback), no dependencies, no build step. **Input only:** the library never sends anything to the device.
+This library reads a **Sim Innovations Knobster V2** straight from a web page over **WebUSB**: two knobs stacked on
+the same center, a smaller **top knob** that also pushes in as a **button**, and a larger **bottom knob** under it.
+Click **Connect knob**, pick the knob, and the page gets plain events: `turn` (which knob, +1 or -1 per click),
+`press` and `release`, and the knob's `channel` letter. Plain JavaScript modules, no dependencies, no build step.
 
-Written for the **Sim Innovations Knobster**. Not made, endorsed or supported by Sim Innovations; the name is used
-only to say which hardware this was written for.
+The Knobster is not a HID device, and it stays silent until the computer says hello and tells it which pins are
+dials and which pin is the button, so this library sends it a short start-up (see [docs/protocol.md](docs/protocol.md)).
+It sends nothing else unless you ask (`setChannel`, or the optional `keepAlive` repeats).
 
-> Status: 0.1.0, early. **A real Knobster is confirmed not to be a HID device**, so this library cannot read it
-> yet. In Chrome on macOS its vendor-specific interface opens and claims fine over WebUSB, but polling its IN
-> endpoint gives no data while the knobs are turned or pressed (see "Seen on a real knob"). That confirms it needs
-> start-up/configuration messages first. Those are now written up in [docs/protocol.md](docs/protocol.md) but not yet
-> tried on a real knob or built into the library (see "Will the browser see it?"). The library itself works
-> with any HID knob box and is tested against pretend (mock) knobs. There are several Knobster versions (older, V2,
-> do-it-yourself), and another version may describe itself differently.
+Written for the **Sim Innovations Knobster V2**. Not made, endorsed or supported by Sim Innovations; the name is used
+only to say which hardware this was written for. The library also still has a HID part (with a lab page,
+`hid.html`) for other knob boxes that show up as USB game controllers.
+
+> Status: 0.2.0. **Works on a real Knobster V2 in Chrome on macOS**: the start-up reply, turns of both knobs in both
+> directions and the button press and release were all seen (see "Seen on a real knob"). Windows and Linux are not
+> tested yet. There are several Knobster versions (older, V2, do-it-yourself); only the V2 has been tried.
 
 ## What the knob is
 
@@ -43,65 +43,57 @@ labels; they say nothing about how the inside is built.
 
 | Control | What you do | What the library reports |
 | --- | --- | --- |
-| **Bottom knob** (larger; `outer`) | Turn it; it clicks at each step | `turn` `{ control: 'outer', delta: +1 }` per clockwise click, `-1` counter-clockwise |
-| **Top knob** (smaller; `inner`) | Turn it; it clicks at each step | `turn` `{ control: 'inner', delta: ±1 }` |
-| **Push** | Press the top knob in | `button` `{ control: 'push', pressed: true }`, then `false` when you let go |
+| **Bottom knob** (larger; `outer`) | Turn it; it clicks at each step | `turn` `{ dial: 'outer', device: 1, direction: 1 }` per clockwise click, `direction: -1` counter-clockwise |
+| **Top knob** (smaller; `inner`) | Turn it; it clicks at each step | `turn` `{ dial: 'inner', device: 0, direction: ±1 }` |
+| **Push** | Press the top knob in | `press` `{ button: 'push', pin: 4 }`, then `release` when you let go |
+| **Channel** | Set on the knob (A to P) | `channel` `{ channel: 0, letter: 'A' }` once the knob has answered |
 
 There are **no lights, screens or motors** on it (confirmed by the owner of the test unit, and none of the sources
-mention any), so there is nothing to send to it. The mounting screws and the USB-C cable are the whole kit.
+mention any). The mounting screws and the USB-C cable are the whole kit.
 
 ## Seen on a real knob
 
-One real Knobster, described by its owner and then plugged into a Mac and read in Chrome with the AvioWeave USB
-tester's WebUSB tab: first **Describe only** (the browser's copy of the USB descriptors), then open, claim and poll.
-Nothing was ever sent to the device.
+One real Knobster V2, described by its owner and then plugged into a Mac and read in Chrome with the AvioWeave USB
+tester's WebUSB tab. The device's serial number is deliberately not written down anywhere.
 
 - **The controls**, in the owner's words: it "has 2 rotary dials and a center button", and "knobs are centered on
   top of each other, but i doubt they share the same shaft, as the top knob can be pressed in to click a button".
 - **Ids and maker:** vendor **0x16D0**, product **0x0E8A**, manufacturer string "Sim Innovations B.V.".
 - **Device:** class 0x00 (the class is defined per interface), USB 2.0.0, device version 1.0.0, 1 configuration.
-- **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface.
-- **Endpoints:** bulk IN **0x83** and bulk OUT **0x04**, **16 bytes** each.
-- **WebHID:** turning the knobs showed nothing in the tester's WebHID tab.
-- **WebUSB open and claim:** open, select configuration 1 and claim interface 0 all succeed in Chrome on macOS; the
-  endpoint list shows endpoint 3 IN, bulk, 16 bytes.
-- **Polling gives no data:** reading `transferIn(3, 16)` every 50 ms returned **0 packets** while both knobs were
-  turned and the top knob pressed. That confirms the knob needs the start-up/configuration messages first; it does
-  not send anything on its own.
+- **Interface 0:** class / subclass / protocol **0xFF / 0xFF / 0xFF**: vendor specific. There is no HID interface,
+  and turning the knobs shows nothing in WebHID.
+- **Endpoints:** bulk IN **0x83** (endpoint 3) and bulk OUT **0x04**, **16 bytes** each.
+- **Silent until set up:** open, select configuration 1 and claim interface 0 all succeed, but polling endpoint 3
+  gives no data while the knobs are turned, until the start-up below is sent.
+- **The start-up works** (Chrome on macOS, tester 0.1.5): after a hello, the knob answered within about 4 ms with
+  `0b ff 09 02 07 00 07 05 05 00 02 03`: channel **A**, 2 dial slots. After the set-up round (sent once, lines about
+  20 ms apart) it reported:
+  - turns of **both knobs in both directions**: the top knob is dial 0 and the bottom knob is dial 1 (checked by
+    hand), `0b` clockwise and `0c` counter-clockwise; every click is its own message;
+  - the **button press and release** (top knob pushed in).
+- **One set-up round is enough, for a while at least:** with no repeats at all, the knob kept reporting turns and
+  presses for several minutes. The maker's library repeats the set-up every 100 ms anyway; this library can do the
+  same (`keepAlive`), but it is off by default. Whether the set-up survives the computer sleeping or an unplug is not
+  known, so the library always redoes the hello and the set-up on every connect and reconnect.
+- **Junk after the count:** each IN packet starts with a count of the bytes that matter; the rest of the 16 bytes
+  is stale junk left over from earlier packets, and the library ignores it.
 
-So the knob is **not a HID game controller**: WebHID can't read it and the Gamepad API won't see it. These facts
-match what public sources said (below), except that the vendor-specific class sits on the interface rather than on
-the whole device.
+Full byte-level notes: [docs/protocol.md](docs/protocol.md), section 11.
 
-## Will the browser see it?
+## How it talks to the knob
 
-No, not as a HID device: see "Seen on a real knob" above. This section keeps the reasoning that led there.
+WebUSB, in this order (the same steps that worked on the real knob):
 
-- **The first guess** (from the owner): small sim-hardware makers often build on Arduino-style boards running a
-  joystick program, which show up as an ordinary USB game controller. A web page can read those with WebHID (or the
-  Gamepad API) and no driver. This library is written for that case, and it reads whatever layout the device
-  describes, so it does not need to know the bytes in advance.
-- **What public sources said**, now confirmed on a real knob: it enumerates as USB `16d0:0e8a`, vendor specific,
-  with two *bulk* endpoints and no HID interface (linux-hardware.org's device page; AeroCommons' bench article). A
-  vendor-specific device is not a game controller: **WebHID will not list it and the Gamepad API will not see it.**
-  AeroCommons also reports that it stays silent until the computer sends it a start-up sequence (the silence is now
-  seen on our unit: polling gives no data) and then keeps re-sending a configuration message about every 0.9 seconds. Sim
-  Innovations publishes a Windows library for it (libknobster) but no protocol document; the facts we read from that
-  library are in [docs/protocol.md](docs/protocol.md).
-- **The demo settles it in one click.** If **Connect knob** and then **Show every HID device** do not list the knob,
-  click **Is it a plain USB device? (read only)**. It lists every USB device (WebUSB) and prints the chosen one's
-  descriptors (vendor, product, class, interfaces, endpoints), which the browser already knows *without opening the
-  device*. Nothing is opened, claimed or sent.
+1. `open()`, `selectConfiguration(1)`, `claimInterface(0)`, then keep reading 16-byte packets from endpoint 3.
+2. Send **hello**; wait up to 3 seconds for the knob's reply, and say hello again if none came (as the maker's
+   library does). The reply gives the **channel** and the number of dial slots.
+3. Send the **set-up round** once: a reset, the four dial pins, the button pin and the two dials.
+4. Turn every message from the knob into an event.
 
-The real knob is vendor-specific, so this library cannot read it as it stands: that needs WebUSB plus
-the start-up and configuration messages. Those messages are now written up in [docs/protocol.md](docs/protocol.md),
-read from Sim Innovations' own libknobster, whose README says "There is no license in place. You can use this
-software as you please." They have not been tried on a real knob yet, and the library does not send them yet. An older Knobster and the do-it-yourself version also exist (Sim Innovations' KnobFS
-page says KnobFS works only with the "Knobster V2", "not ... the old and the DIY Knobster"), and they may describe
-themselves differently. Write down which one you have.
-
-The read-only USB look in this demo (**Is it a plain USB device? (read only)**) and the USB tester's **Describe
-only** are safe to run on any unit: they read only what the browser already knows.
+Each USB packet is a count byte plus up to 15 bytes of a byte stream; the stream is cut into frames (`FF`, length,
+payload, with any `FF` in the payload sent twice). The library joins packets, so a frame split across packets or
+several frames in one packet both work. The bytes come from Sim Innovations' own libknobster, whose README says
+"There is no license in place. You can use this software as you please."; see [docs/protocol.md](docs/protocol.md).
 
 ## About the name
 
@@ -110,149 +102,98 @@ cockpit components into a unified experience.
 
 ## Tested hardware
 
-Written for the Sim Innovations Knobster (sold today as "Knobster V2"; the label on the test unit has not been
-checked yet). Published USB id `0x16D0:0x0E8A` (`16d0` is the MCS Electronics vendor id, which MCS shares out to
-small makers; linux-hardware.org names the subsystem "Sim Innovations").
+Written for the Sim Innovations Knobster V2. USB id `0x16D0:0x0E8A` (`16d0` is the MCS Electronics vendor id, which
+MCS shares out to small makers; linux-hardware.org names the subsystem "Sim Innovations").
 
 | System | Status |
 | --- | --- |
-| macOS + Chrome | **Descriptors read, interface claimed, IN endpoint polled** (WebUSB, nothing sent): vendor-specific, not HID, so this library can't read the knob yet. Polling gives no data while turning or pressing: the device waits for start-up messages we don't have. See "Seen on a real knob". |
-| Windows + Chrome/Edge | Not yet tested on real hardware. |
-| Linux + Chrome | Not yet tested on real hardware. |
-
-### Hands-on test (for another unit or version)
-
-Quit Air Manager, Air Player, KnobFS/KnobXP and any other program that may hold the knob first.
-
-1. Serve the repo (`python3 -m http.server 8000`) and open `http://localhost:8000/` in Chrome.
-2. Click **Connect knob**. Is the knob in the chooser's list? If yes, pick it; a card appears. Click **Ask the
-   device** and **Copy report**, and paste the text back.
-3. If it was not in the list: click **Show every HID device**. Is it there now (under any name)? If yes, pick it
-   and do the same as step 2.
-4. If it is still not there: click **Is it a plain USB device? (read only)**, pick the knob, and paste back the
-   text that appears under the buttons. (This settles "vendor specific" versus HID.)
-5. Only if a card appeared: turn the **bottom knob** three clicks clockwise, then three counter-clockwise; do the
-   same with the **top knob**; press the top knob in and let go once. Then click **Copy report** again and paste it: the
-   raw report lines show which buttons or axes each move uses.
-6. If the clicks land on the wrong control, use **Teach** for each row and follow the yellow prompt. Write down
-   what it learned.
-7. Reload the page, click **Use as game controller instead**, and turn the knob. Does a "(game controller)" card
-   appear? Write down its name line from the log.
-8. Tell us which Knobster you have (V2, older, or DIY), and the computer and browser you used.
+| macOS + Chrome | **Works** (WebUSB): start-up reply, turns of both knobs both ways, button press and release, one set-up round kept it reporting for several minutes. See "Seen on a real knob". The library's own Connect flow sends exactly the bytes that worked there. |
+| Windows + Chrome/Edge | Not yet tested on real hardware. Windows may need the WinUSB driver for the knob before Chrome can open it. |
+| Linux + Chrome | Not yet tested on real hardware. Needs a udev rule giving your user access to `16d0:0e8a`, then replug. |
 
 ## Try the demo
 
-Serve `index.html` through any web server (static files, relative paths):
+Serve the folder through any web server (static files, relative paths) and open it in Chrome or Edge:
 
 ```sh
 python3 -m http.server 8000     # then open http://localhost:8000/
 ```
 
-Click **Try without hardware** for a pretend knob with on-screen buttons (Bottom ⟲ ⟳, Top ⟲ ⟳, Push), or add
-`?mock=1` to the address for a pretend knob behind the **Connect** button (the same code path as a real one). The
-pretend knob's HID description is **made up** (8 one-bit buttons in report 1); it is replaced once the real one has
-been read.
+Quit Air Manager, Air Player, KnobFS/KnobXP and any other program that may hold the knob, then click **Connect
+knob** and pick the Knobster. The page shows:
 
-Each connected knob gets a card with:
+- **The picture**, seen from above: the larger bottom knob and the smaller top knob turn one notch per click (a short
+  arrow shows the last turn), and the top knob lights green while pushed in.
+- **Channel**, **Top knob** and **Bottom knob** click counts (+ = clockwise), and **Push** up/down.
+- **Event log**: the hello reply bytes, the channel, and every turn (with its dial number), press and release.
+  **Copy report** puts a plain-text report on the clipboard (no serial number).
+- **Keep re-sending the set-up**: turns on `keepAlive` (off by default).
 
-- **The picture**, seen from above: the larger bottom knob and the smaller top knob turn one notch per click; the
-  top knob lights green while pushed in.
-- **Mapping**: which button (or axis) is each control, with **Teach**, lists to pick from, and **Back to the default
-  guess**.
-- **Lab**: **Ask the device** prints the vendor and product ids and the full HID description, item by item (bit
-  range, data or padding, usages, logical range; the same format as the AvioWeave switch panel's lab); **Raw
-  reports** shows every input report live; **Copy report** puts the description, the mapping, the last 60 raw
-  reports and the library log on the clipboard.
+No knob? Click **Try without hardware** for a pretend knob with on-screen buttons, or add `?mock=1` for a pretend
+knob behind **Connect knob** (the same code path as a real one). The pretend knob answers with the same bytes as the
+real one. A page that was allowed a knob before reopens it on load, without a click, and redoes the start-up.
 
-There is no "read back" button on purpose. Asking a device for a feature report once stalled an AvioWeave panel
-on macOS Chrome until it was unplugged; this device has nothing to read back anyway, so the page never asks.
+`hid.html` is the older HID lab, for other knob boxes that show up as USB game controllers (mapping table with
+Teach, raw reports, Gamepad API fallback, and a read-only USB description).
 
 ## Install
 
 The package name is **`@lewismoten/avioweave-knob`**. It is plain ES modules with no build step, so you can also copy
-the `src/` folder into your project, or install straight from GitHub (it is not on the npm registry):
-
-```sh
-npm install github:lewismoten/avioweave-knob
-```
+the `src/` folder into your project.
 
 ```js
-import { Knobs } from '@lewismoten/avioweave-knob';
+import { Knobster } from '@lewismoten/avioweave-knob';
 ```
 
 ## Connect and read the knob
 
 ```js
-import { Knobs } from './src/index.js';
+import { Knobster } from './src/index.js';
 
-const knobs = new Knobs();
-connectButton.onclick = async () => {                  // browsers only show a chooser after a click
-  const knob = await knobs.connect();                  // pick the knob in Chrome's window
-  knob.addEventListener('turn', (e) => console.log(e.detail.control, e.detail.delta));    // 'outer', 1
-  knob.addEventListener('button', (e) => console.log(e.detail.control, e.detail.pressed)); // 'push', true
-  knob.addEventListener('raw', (e) => console.log(e.detail.reportId, e.detail.hex));      // every report
+const knob = new Knobster();                       // { keepAlive: false } by default
+connectButton.onclick = async () => {              // browsers only show a chooser after a click
+  await knob.connect();                            // chooser, open, hello, reply, set-up; resolves when ready
+  console.log(knob.letter);                        // 'A'
 };
-knobs.reconnect();                                     // next visit: reopens allowed knobs, no clicks at all
+knob.addEventListener('turn', (e) => console.log(e.detail.dial, e.detail.direction));   // 'outer', 1
+knob.addEventListener('press', () => console.log('pushed in'));
+knob.addEventListener('release', () => console.log('let go'));
+knob.addEventListener('channel', (e) => console.log(e.detail.letter));
+knob.reconnect();                                  // next visit: reopens an allowed knob, no click
 ```
 
 ## API in short
 
-- `new Knobs(options)`: finds knobs. Options: `mapping` (start table), `filters` (extra WebHID filters), `hid`,
-  `gamepads`, `gamepadMatch` (RegExp or function choosing Gamepad API controllers; default every one).
-  - `connect()` shows the chooser (any USB game controller); `connect({ any: true })` lists every HID device
-  - `reconnect()`, `useGamepad()` / `stopGamepad()`, `forget(knob)`, `forgetAll()`
-  - `devices` lists the open knobs; events `connect`, `disconnect`, `error`; `Knobs.support()` → `{ hid, gamepad, secure }`
-- A knob (`Controller`):
-  - `id` (`knob 1` …), `number`, `source` (`'hid'` or `'gamepad'`), `hidDevice`, `layout`, `frame` (`{ buttons, axes }`)
-  - events `turn` `{control, delta}`, `button` `{control, pressed}`, `control` (both), `input` (every decoded
-    report), `raw` `{time, reportId, bytes, hex}`, `teach` `{control, step, prompt}`, `log`, `disconnect`
-  - `values` (`{ inner: clicks so far, outer: clicks so far, push: true/false }`), `rawLog` (last 200 reports)
-  - `mapping`, `setMapping(name, entry)`, `setMappings(table)`, `resetMapping()`, `teach(name)`, `cancelTeach()`
-  - `diagnostics()` (the Copy report text), `close()`, `forget()`, `userData`
-- `createMockKnobs(n)`: pretend knobs for tests (`turn(knob, steps)`, `push(down)`, `press`, `release`, `click`,
-  `raw`, `asGamepad`, `unplug`, `plugIn`, `counts`).
-- `describeUsbDevice(usbDevice)`: the read-only USB description text.
-- Pure helpers: `inputLayout`, `decodeInputReport`, `encodeInputReport`, `describeDevice`, `layoutSummary`
-  (hid-layout.js); `controlEvents`, `axisSteps`, `findMovedAxis` (mapping.js); `gamepadFrame` (gamepad.js).
-
-### The mapping table
-
-Nobody has published this device's layout, so the default is a guess based on how hobby knob boxes usually work:
-each click is a short press of a button, one button per direction.
-
-| Control | Default guess |
-| --- | --- |
-| `inner` | button 1 = clockwise, button 2 = counter-clockwise |
-| `outer` | button 3 = clockwise, button 4 = counter-clockwise |
-| `push` | button 5 |
-
-```js
-knob.setMapping('outer', { type: 'buttons', cw: 7, ccw: 8 });
-knob.setMapping('inner', { type: 'axis', axis: 'Dial', invert: false });   // a knob that counts on an axis
-await knob.teach('outer');      // or: turn it one click each way when prompted
-```
-
-A knob that reports as a counting axis (some joystick programs do this) works too: each change of the axis value is
-counted as clicks, and a jump from the top of the range back to the bottom counts as one step forward.
+- `new Knobster(options)`: options `usb` (default `navigator.usb`), `keepAlive` (default `false`),
+  `helloTimeoutMs` (3000), `helloTries` (no limit), `setupGapMs` (20), `keepAliveMs` (100), `dialMapping`.
+  - `connect()` shows the chooser (only `16d0:0e8a`) and opens the picked knob; `open(usbDevice)`; `reconnect()`
+  - every open always does the full start-up: hello, wait for the reply (hello again every 3 s), set-up round
+  - `close()` sends the reset message (as the maker's library does), releases and closes
+  - `setChannel(ch)`: sends `FF 02 2A ch` once (0 = 'A' .. 15 = 'P'). Never sent on its own; not yet tried on a
+    real knob, and the knob sends no confirmation
+  - `keepAlive` (read/write): re-send one set-up line every 100 ms, like the maker's library
+  - `state` (`closed`, `opening`, `waiting`, `ready`), `channel`, `letter`, `slots`, `hello` (the parsed reply),
+    `values` (`{ inner, outer, push }`), `rawLog`, `counts`, `diagnostics()`, `device`
+  - events: `turn` `{ dial, device, direction }`, `press` / `release` `{ button, pin }`, `channel`
+    `{ channel, letter, from }`, `hello`, `ready`, `noreply` `{ attempt }`, `status` `{ state, text }`, `raw` (each
+    IN packet), `sent` (each OUT packet), `message` (each decoded frame), `log`, `error`, `disconnect`
+- `DIAL_MAPPING`: `{ 0: 'inner', 1: 'outer' }` (seen on a real knob). `BUTTON_PIN` = 4.
+- `createMockKnobster(options)`: a pretend `navigator.usb` with one pretend knob (`turn(dial, steps)`, `press`,
+  `release`, `click`, `unplug`, `plugIn`, `sent`, `counts`); options `channel`, `slots`, `replyDelayMs`,
+  `ignoreHellos`. Its USB objects use prototype getters like real ones; its serial number is a dummy.
+- Pure helpers: `encodeFrame`, `streamPackets`, `framePackets`, `FrameDecoder`, `parseHelloReply`,
+  `decodeMessage`, `setupPayloads`, `setChannelPayload`, `channelLetter`.
+- The HID part (`Knobs`, `Controller`, `createMockKnobs`, `describeUsbDevice` and the HID helpers) is unchanged
+  from 0.1.0; see the source comments and `hid.html`.
 
 ## Browser support
 
-| Browser | Knob |
+| Browser | Knobster |
 | --- | --- |
-| Chrome, Edge (desktop) | yes, if the knob is a HID device (WebHID); the read-only USB look needs WebUSB, also Chrome/Edge |
-| Firefox, Safari | Gamepad API path only, if the knob is a game controller; the pretend knob always works |
+| Chrome, Edge (desktop) | yes (WebUSB) |
+| Firefox, Safari | no WebUSB; the pretend knob still works |
 
-WebHID needs a **secure context**: `https://…` or `http://localhost`, and a click the first time. On Linux your
-user needs permission to open the device (a udev rule for the device's vendor and product id, then replug).
-
-## How it works
-
-Every USB HID device carries a *report descriptor*: a small table that says "my reports are 1 byte long; bits 0-7
-are buttons 1 to 8", or "the first 16 bits are an X axis from 0 to 1023". Chrome hands that table to the page as
-`HIDDevice.collections`. The library walks it (Generic Desktop usages X, Y, Z, Rx, Ry, Rz, Slider, Dial, Wheel
-become named axes scaled to 0-1; Button page usages become button numbers starting at 1), decodes every input report
-from it, and then runs the mapping table over the result. That is the standard USB HID format, nothing specific to
-this product, so the same code reads any layout a batch of devices happens to use.
+WebUSB needs a **secure context**: `https://…` or `http://localhost`, and a click the first time.
 
 ### Research findings (with how sure we are)
 
@@ -268,11 +209,12 @@ this product, so the same code reads any layout a batch of devices happens to us
 | Interface 0 class/subclass/protocol `ff/ff/ff` (vendor specific), bulk endpoints IN `0x83` / OUT `0x04`, 16-byte packets, **not HID** | High | owner's unit (also AeroCommons, linux-hardware.org) |
 | Turning the knobs shows nothing in WebHID | High | owner's unit |
 | Sends nothing on its own: interface claims fine, but polling the IN endpoint gives no data while turning or pressing | High | owner's unit |
-| Needs a start-up sequence and a repeating configuration message from the computer before it sends anything | Medium-high (the silence is seen on the owner's unit; the messages themselves are from one bench article) | AeroCommons, owner's unit |
+| Needs a start-up (hello, then a set-up round) before it sends anything; one round kept it reporting for several minutes, no repeats needed in that time | High | owner's unit, libknobster |
+| Top knob = dial 0, bottom knob = dial 1; `0b` clockwise, `0c` counter-clockwise; button pin 4 | High | owner's unit |
 | Vendor library speaks of "minor"/"major" dial CW/CCW and button pressed/released events, and a channel A to P | High (vendor header file) | libknobster `libknobster.h` |
 | Older Windows 7 installs miss the "necessary USB drivers" (suggests the generic WinUSB driver) | Low (our reading of the FAQ) | user manual FAQ |
 | An older Knobster and a DIY Knobster exist and differ from V2 | Medium | Sim Innovations KnobFS wiki page |
-| How the test unit describes itself to Chrome | High: see "Seen on a real knob" | owner's unit |
+| How the test unit describes itself to Chrome, and what it sends | High: see "Seen on a real knob" | owner's unit |
 
 ### Sources
 
@@ -307,15 +249,16 @@ read. No GPL code was opened: the AeroCommons article links its decoder in Maker
 GPL-licensed, so we did not open it. The knob's start-up messages come from Sim Innovations' own libknobster instead,
 whose README says "There is no license in place. You can use this software as you please." Its DLL was studied for
 facts only (byte values, field order, sizes, time limits); no code was copied, and none of the libusb (LGPL) code the
-DLL contains was used. We did not look at Sim Innovations' drivers or firmware, and we did not capture the device's
-USB traffic.
+DLL contains was used. We did not look at Sim Innovations' drivers or firmware. The only traffic we looked at is
+our own, between the browser and the owner's knob.
 
 ## Tests
 
 ```sh
-npm test                                   # = node --test test/: library against pretend knobs
-node test/browser-demo.mjs URL [shotsdir]  # demo page test with Playwright (pretend knob, lab, Teach, ?mock=1,
-                                           # Gamepad fallback, USB look); needs Playwright installed
+npm test                                      # = node --test test/: library against pretend knobs
+node test/browser-knobster.mjs URL [shotsdir] # Knobster demo page with Playwright (?mock=1 Connect, events,
+                                              # keep-alive, Copy report, no page scrolling at 1440x760 / 1280x700)
+node test/browser-hid-lab.mjs URL [shotsdir]  # HID lab page (pretend knob, Teach, Gamepad fallback, USB look)
 ```
 
 ## License

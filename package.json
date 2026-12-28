@@ -1,6 +1,6 @@
 {
   "name": "@lewismoten/avioweave-knob",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator peripherals.",
   "type": "module",
   "main": "src/index.js",
@@ -17,6 +17,7 @@
   },
   "keywords": [
     "avioweave",
+    "webusb",
     "webhid",
     "gamepad",
     "flight-simulator",

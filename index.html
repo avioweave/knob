@@ -4,42 +4,49 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AvioWeave Knob demo</title>
-<meta name="description" content="Read a USB dual knob (two stacked knobs, the top one also a push button) in the browser, and copy its USB HID description.">
-<link rel="stylesheet" href="demo/style.css">
+<meta name="description" content="Read a Sim Innovations Knobster V2 (two knobs stacked on the same center, the top one also a push button) in the browser over WebUSB.">
+<link rel="stylesheet" href="demo/knobster.css">
 </head>
 <body>
 <header>
-  <h1>AvioWeave Knob <small>demo</small></h1>
-  <p>A small USB box with two knobs stacked on the same center: a smaller top knob that also pushes in as a
-     button, and a larger knob under it. Plug it in, click <b>Connect knob</b>, and turn it: the picture follows. The <b>Lab</b> under the
-     picture shows what the knob says about itself and every raw report it sends; <b>Copy report</b> puts it all
-     on the clipboard. No knob? Click <b>Try without hardware</b>.
-     <a href="https://github.com/lewismoten/avioweave-knob">Source and documentation</a></p>
+  <h1>AvioWeave Knob <small>Knobster V2 over WebUSB</small></h1>
+  <p>Two knobs stacked on the same center: a smaller <b>top knob</b> that also pushes in as the button, and a larger
+     <b>bottom knob</b> under it. Plug the knob in, click <b>Connect knob</b> and pick it, then turn and press.
+     Quit Air Manager, Air Player and KnobFS first: only one program can hold the knob.
+     <a href="hid.html">HID lab for other knob boxes</a> · <a href="docs/protocol.md">Protocol notes</a></p>
 </header>
-
 <main>
-  <section id="connectBox">
-    <button type="button" id="connect">Connect knob</button>
-    <button type="button" id="connectAny" title="List every HID device the browser allows, not only game controllers">Show every HID device</button>
-    <button type="button" id="useGamepad" title="Read it through the Gamepad API instead (no HID description)">Use as game controller instead</button>
-    <button type="button" id="usbProbe" title="List every USB device and show the chosen one's descriptors. Read only: nothing is opened or sent.">Is it a plain USB device? (read only)</button>
-    <button type="button" id="forgetAll" title="Disconnect every device and make the browser forget them">Forget all</button>
-    <button type="button" id="pretend">Try without hardware</button>
-    <p class="hint">The chooser lists USB game controllers. If the knob is not in the list, try <b>Show every HID
-       device</b>; if it is not there either, <b>Is it a plain USB device?</b> tells us how it describes itself
-       (a real commercial knob was checked and is a vendor-specific USB device, which WebHID cannot read).</p>
+  <section class="stage">
+    <canvas id="picture" width="560" height="560" aria-label="The two stacked knobs seen from above"></canvas>
   </section>
-  <pre id="usbOut" class="usbOut"></pre>
-  <p id="noHid" hidden>This browser can't talk to USB HID devices. Open this page in <b>Chrome</b> or <b>Edge</b> on a
-    computer (over https or localhost), or try <b>Use as game controller instead</b>.</p>
-
-  <section id="cards"></section>
-
-  <section>
-    <h3>Knob log</h3>
-    <ul id="log" class="log"></ul>
-  </section>
+  <aside class="side">
+    <div class="buttons">
+      <button type="button" id="connect">Connect knob</button>
+      <button type="button" id="disconnect" disabled>Disconnect</button>
+      <button type="button" id="pretend" title="A pretend knob that answers like the real one">Try without hardware</button>
+    </div>
+    <label class="keep" title="The maker's library re-sends one set-up line every 100 ms. On the real knob one round kept it reporting for several minutes.">
+      <input type="checkbox" id="keepAlive"> Keep re-sending the set-up (every 100 ms)</label>
+    <p id="status" class="status" data-state="closed">Not connected</p>
+    <p id="noUsb" class="warn" hidden>This browser has no WebUSB. Open this page in <b>Chrome</b> or <b>Edge</b> on a
+       computer, over https or localhost.</p>
+    <div class="readouts">
+      <div class="box channel"><span class="label">Channel</span><b id="channel">–</b></div>
+      <div class="box"><span class="label">Top knob</span><b id="innerCount">0</b></div>
+      <div class="box"><span class="label">Bottom knob</span><b id="outerCount">0</b></div>
+      <div class="box"><span class="label">Push</span><b id="pushState">up</b></div>
+    </div>
+    <div id="pretendControls" class="pretendControls" hidden>
+      <span>Pretend knob:</span>
+      <button type="button" class="p-outer-ccw">Bottom ⟲</button><button type="button" class="p-outer-cw">Bottom ⟳</button>
+      <button type="button" class="p-inner-ccw">Top ⟲</button><button type="button" class="p-inner-cw">Top ⟳</button>
+      <button type="button" class="p-push">Push (hold)</button>
+    </div>
+    <p class="note">Counts are clicks since connecting, + = clockwise. Each click is one turn event.</p>
+    <div class="logHead"><h2>Event log</h2><button type="button" id="copy">Copy report</button></div>
+    <ol id="log" class="log"></ol>
+  </aside>
 </main>
-<script type="module" src="demo/main.js"></script>
+<script type="module" src="demo/knobster-main.js"></script>
 </body>
 </html>

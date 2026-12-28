@@ -25,7 +25,7 @@ test('pretend knob: rings turn, push presses, through the default mapping', asyn
   assert.equal(k.values.push, true);
   assert.equal(k.id, 'knob 1');
   assert.deepEqual(KNOB_CONTROLS.map((c) => c.name), ['inner', 'outer', 'push']);
-  assert.match(k.diagnostics(), /^AvioWeave Knob 0\.1\.0/);
+  assert.match(k.diagnostics(), new RegExp(`^AvioWeave Knob ${VERSION.replace(/\./g, '\\.')}`));
   // the published USB id is in the chooser filter along with the game controller filters
   assert.ok(bus.requests[0].filters.some((f) => f.vendorId === 0x16d0 && f.productId === 0x0e8a));
 });
