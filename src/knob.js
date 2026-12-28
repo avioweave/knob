@@ -27,6 +27,8 @@ export const DEFAULT_KNOB_MAPPING = {
 // vendor-specific USB device, not HID, in which case WebHID never lists it). Kept in the chooser filter so a unit
 // that does show up as HID under that id is listed too.
 export const KNOB_USB_IDS = [{ vendorId: 0x16d0, productId: 0x0e8a }];
+// where Knobs remembers the devices picked on its chooser (see Controllers: shared origin)
+export const KNOB_STORAGE_KEY = 'avioweave-knob:picked';
 
 // A MADE-UP descriptor for the pretend knob: one report (id 1) with 8 one-bit buttons, inside a Game Pad
 // collection. Replace it with the real one once the lab's "Ask the device" has been run on the real knob.
@@ -43,7 +45,7 @@ export class Knobs extends Controllers {
   constructor(o = {}) {
     super({
       ...o, name: 'knob', controls: KNOB_CONTROLS, mapping: o.mapping || DEFAULT_KNOB_MAPPING,
-      filters: [...KNOB_USB_IDS, ...(o.filters || [])], library: `AvioWeave Knob ${VERSION}`,
+      filters: [...KNOB_USB_IDS, ...(o.filters || [])], library: `AvioWeave Knob ${VERSION}`, storageKey: o.storageKey || KNOB_STORAGE_KEY,
     });
   }
 }

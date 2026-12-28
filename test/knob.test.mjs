@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { Knobs, createMockKnobs, KNOB_CONTROLS, VERSION, describeUsbDevice } from '../src/index.js';
+import { Knobs, createMockKnobs, KNOB_CONTROLS, VERSION, describeUsbDevice, KNOB_STORAGE_KEY, memoryStorage } from '../src/index.js';
 
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 
@@ -44,4 +44,26 @@ test('describeUsbDevice formats a vendor-specific device without opening it', ()
   assert.match(text, /endpoint 3 in bulk, 16 bytes per packet/);
   assert.match(text, /No HID interface: WebHID cannot read this device/);
   assert.equal(opened, false);
+});
+
+test('shared origin: only the knob picked on this page reopens; Forget all leaves the yoke and pedals allowed', async () => {
+  const YOKE = { vendorId: 0x294b, productId: 0x1900, productName: 'Yoke (mock)' };
+  const PEDALS = { vendorId: 0x06a3, productId: 0x0763, productName: 'Rudder pedals (mock)' };
+  const bus = createMockKnobs(3, { each: [{}, YOKE, PEDALS] });
+  bus.grant(1); bus.grant(2);                          // allowed on the yoke and pedals demos (same site)
+  const storage = memoryStorage();
+  const first = new Knobs({ hid: bus.hid, gamepads: null, storage });
+  assert.deepEqual(await first.reconnect(), []);       // the chooser takes any game controller, so ids alone can't tell
+  bus.pickNext(0); await first.connect();
+  assert.deepEqual(JSON.parse(storage.getItem(KNOB_STORAGE_KEY)), ['2341:8036']);
+  await first.devices[0].close();
+  const knobs = new Knobs({ hid: bus.hid, gamepads: null, storage });
+  const opened = await knobs.reconnect();
+  assert.deepEqual(opened.map((d) => d.hidDevice), [bus.devices[0].hidDevice]);
+  assert.equal(bus.devices[1].counts.opens, 0);
+  assert.equal(bus.devices[2].counts.opens, 0);
+  await knobs.forgetAll();
+  assert.deepEqual((await bus.hid.getDevices()).map((d) => d.productName), ['Yoke (mock)', 'Rudder pedals (mock)']);
+  assert.equal(storage.getItem(KNOB_STORAGE_KEY), null);
+  assert.equal(KNOB_STORAGE_KEY, 'avioweave-knob:picked');
 });

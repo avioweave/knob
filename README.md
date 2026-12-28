@@ -19,7 +19,7 @@ Written for the **Sim Innovations Knobster V2**. Not made, endorsed or supported
 only to say which hardware this was written for. The library also still has a HID part (with a lab page,
 `hid.html`) for other knob boxes that show up as USB game controllers.
 
-> Status: 0.2.0. **Works on a real Knobster V2 in Chrome on macOS**: the start-up reply, turns of both knobs in both
+> Status: 0.2.1. **Works on a real Knobster V2 in Chrome on macOS**: the start-up reply, turns of both knobs in both
 > directions and the button press and release were all seen (see "Seen on a real knob"). Windows and Linux are not
 > tested yet. There are several Knobster versions (older, V2, do-it-yourself); only the V2 has been tried.
 
@@ -203,8 +203,18 @@ knob.reconnect();                                  // next visit: reopens an all
   `ignoreHellos`. Its USB objects use prototype getters like real ones; its serial number is a dummy.
 - Pure helpers: `encodeFrame`, `streamPackets`, `framePackets`, `FrameDecoder`, `parseHelloReply`,
   `decodeMessage`, `setupPayloads`, `setChannelPayload`, `channelLetter`.
-- The HID part (`Knobs`, `Controller`, `createMockKnobs`, `describeUsbDevice` and the HID helpers) is unchanged
-  from 0.1.0; see the source comments and `hid.html`.
+- The HID part (`Knobs`, `Controller`, `createMockKnobs`, `describeUsbDevice` and the HID helpers) is as in 0.1.0
+  apart from the 0.2.1 shared site fix below; see the source comments and `hid.html`.
+
+### Shared site permissions (0.2.1)
+
+Every AvioWeave demo lives on the same web address, so Chrome hands each demo page the devices allowed on any of
+them: a yoke, rudder pedals, a throttle quadrant, panels. The Knobster part only ever reopens a `16d0:0e8a` knob.
+The HID part's chooser takes any game controller, so `Knobs` now remembers the devices picked on its own chooser
+(vendor:product, in `localStorage` under `avioweave-knob:picked`) and only those are reopened on load, reopened when
+plugged back in, or dropped by **Forget all** (`forgetAll()`). Other demos' devices are never opened or forgotten.
+Up to 0.2.0, `reconnect()` opened every allowed device and Forget all dropped every permission of the site. A knob
+box allowed before 0.2.1 needs one more pick in the chooser.
 
 ## Browser support
 
