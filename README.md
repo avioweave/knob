@@ -16,7 +16,8 @@ only to say which hardware this was written for.
 > Status: 0.1.0, early. **A real Knobster is confirmed not to be a HID device**, so this library cannot read it
 > yet. In Chrome on macOS its vendor-specific interface opens and claims fine over WebUSB, but polling its IN
 > endpoint gives no data while the knobs are turned or pressed (see "Seen on a real knob"). That confirms it needs
-> start-up/configuration messages first, and we don't have those (see "Will the browser see it?"). The library itself works
+> start-up/configuration messages first. Those are now written up in [docs/protocol.md](docs/protocol.md) but not yet
+> tried on a real knob or built into the library (see "Will the browser see it?"). The library itself works
 > with any HID knob box and is tested against pretend (mock) knobs. There are several Knobster versions (older, V2,
 > do-it-yourself), and another version may describe itself differently.
 
@@ -85,17 +86,17 @@ No, not as a HID device: see "Seen on a real knob" above. This section keeps the
   vendor-specific device is not a game controller: **WebHID will not list it and the Gamepad API will not see it.**
   AeroCommons also reports that it stays silent until the computer sends it a start-up sequence (the silence is now
   seen on our unit: polling gives no data) and then keeps re-sending a configuration message about every 0.9 seconds. Sim
-  Innovations publishes a Windows library for it (libknobster) but not the wire protocol.
+  Innovations publishes a Windows library for it (libknobster) but no protocol document; the facts we read from that
+  library are in [docs/protocol.md](docs/protocol.md).
 - **The demo settles it in one click.** If **Connect knob** and then **Show every HID device** do not list the knob,
   click **Is it a plain USB device? (read only)**. It lists every USB device (WebUSB) and prints the chosen one's
   descriptors (vendor, product, class, interfaces, endpoints), which the browser already knows *without opening the
   device*. Nothing is opened, claimed or sent.
 
 The real knob is vendor-specific, so this library cannot read it as it stands: that needs WebUSB plus
-the start-up and configuration messages, and the only public copy of those messages we found is in a GPL-licensed
-project that this white-room library does not read (see White room). The honest next step would be to ask Sim
-Innovations, who write on their product page that they "would love other applications to use the Knobster", for
-permission to use the protocol. An older Knobster and the do-it-yourself version also exist (Sim Innovations' KnobFS
+the start-up and configuration messages. Those messages are now written up in [docs/protocol.md](docs/protocol.md),
+read from Sim Innovations' own libknobster, whose README says "There is no license in place. You can use this
+software as you please." They have not been tried on a real knob yet, and the library does not send them yet. An older Knobster and the do-it-yourself version also exist (Sim Innovations' KnobFS
 page says KnobFS works only with the "Knobster V2", "not ... the old and the DIY Knobster"), and they may describe
 themselves differently. Write down which one you have.
 
@@ -283,9 +284,11 @@ Read on 2026-12-27. No code was copied from any of them.
   use the Knobster".
 - Sim Innovations docs, [Knobster user manual](https://docs.siminnovations.com/knobster/user_manual/): USB-C, USB 2.0
   or 3.x, no drivers, outer (big) knob and inner (small) knob roles, push on the inner knob, Windows 7 FAQ.
-- Sim Innovations, [libknobster](https://github.com/SimInnovations/libknobster) (GitHub; no license stated, so only
-  facts were used): the event names and channel A-P in `libknobster.h`, "only the Windows platform is supported".
-  Its DLLs were not downloaded or run.
+- Sim Innovations, [libknobster](https://github.com/SimInnovations/libknobster) (GitHub; its README's License
+  section says, verbatim, "There is no license in place. You can use this software as you please."): the event names
+  and channel A-P in `libknobster.h`, "only the Windows platform is supported", and the USB protocol facts in
+  [docs/protocol.md](docs/protocol.md), read from its x64 DLL (facts only, no code).
+  Its x64 DLL was studied but not run.
 - Sim Innovations wiki, [KnobFS](https://siminnovations.com/wiki/index.php/KnobFS): "only compatible with the
   Knobster V2 ... not compatible with the old and the DIY Knobster".
 - linux-hardware.org, [device 16d0:0e8a "MCS Knobster"](https://linux-hardware.org/?id=usb%3A16d0-0e8a): USB id,
@@ -301,9 +304,11 @@ Read on 2026-12-27. No code was copied from any of them.
 
 **White room.** Only public documentation, product pages and permissively licensed or license-free public facts were
 read. No GPL code was opened: the AeroCommons article links its decoder in MakerPlane's FIX-Gateway, which is
-GPL-licensed, so we did not open it, and that is why this library does not contain the knob's start-up messages.
-We did not and will not reverse engineer Sim Innovations' library, drivers or firmware, and we did not capture the
-device's USB traffic.
+GPL-licensed, so we did not open it. The knob's start-up messages come from Sim Innovations' own libknobster instead,
+whose README says "There is no license in place. You can use this software as you please." Its DLL was studied for
+facts only (byte values, field order, sizes, time limits); no code was copied, and none of the libusb (LGPL) code the
+DLL contains was used. We did not look at Sim Innovations' drivers or firmware, and we did not capture the device's
+USB traffic.
 
 ## Tests
 
