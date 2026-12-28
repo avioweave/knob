@@ -1,4 +1,6 @@
 * { box-sizing: border-box; }
+/* An element's own display rule would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body { font: 15px/1.4 system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
 a { color: #79c0ff; }

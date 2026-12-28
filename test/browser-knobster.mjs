@@ -99,12 +99,24 @@ check('Disconnect sends reset and closes', await page.evaluate(() => window.demo
 // ---- 2. Try without hardware (no ?mock)
 await page.goto(base);
 await page.waitForFunction(() => window.demo);
+// Check what is actually on screen, not just the attribute: a CSS display rule once beat `hidden`.
+check('pretend buttons are not visible before "Try without hardware"', !(await page.isVisible('.p-outer-cw')));
+const errorsBefore = errors.length;
+await page.evaluate(() => { document.querySelector('.p-outer-cw').click(); document.querySelector('.p-push').dispatchEvent(new PointerEvent('pointerdown')); });
+await wait();
+check('pretend buttons clicked with no pretend knob: a hint, no error', errors.length === errorsBefore && /click "Try without hardware" first/.test(await text('#log')), errors.slice(errorsBefore).join(' | '));
 await page.click('#pretend');
 await page.waitForFunction(() => window.demo.knob.state === 'ready');
 check('pretend knob connects, pretend buttons shown', !(await page.$eval('#pretendControls', (e) => e.hidden)));
 await page.click('.p-outer-cw');
 await wait();
 check('pretend knob turns the bottom knob', (await text('#outerCount')) === '+1');
+// The picture eases to the new position (so the top knob's ridges don't seem to slide backward).
+await page.click('.p-inner-cw');
+const midway = await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(window.demo.shown.inner)))));
+await wait(400);
+const settled = await page.evaluate(() => window.demo.shown.inner);
+check('picture eases the top knob: partway after 2 frames, settled after 400 ms', midway > 0.05 && midway < 0.99 && settled === 1, `${midway.toFixed(3)} -> ${settled}`);
 
 // ---- 3. phone width (may scroll; the picture must fit)
 await page.setViewportSize({ width: 390, height: 800 });

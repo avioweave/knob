@@ -19,11 +19,27 @@ window.demo = demo;
 // ---- picture, redrawn on the next animation frame after any change (and while an arrow fades)
 const ctx = $('picture').getContext('2d');
 let last = null, queued = false;
+// The picture eases each knob toward its new position instead of jumping a whole click at once. A jump made the top
+// knob's ridges look like they turned backward: one click turns it 15 degrees, but its ridges are 18 degrees apart,
+// so the nearest ridge appears to have slid 3 degrees the other way (the wagon-wheel effect). Seeing the motion fixes it.
+const EASE_MS = 90;                    // roughly how long one click takes to settle on screen
+const shown = { inner: 0, outer: 0 };  // where the picture currently draws each knob, in clicks (may be fractional)
+let lastFrame = 0;
 function draw() {
   queued = false; demo.draws++;
   const now = Date.now();
-  drawKnobs(ctx, { ...knob.values, last, now });
-  if (last && now - last.time < 500) redraw();
+  const dt = lastFrame ? Math.min(100, now - lastFrame) : 16;
+  lastFrame = now;
+  let moving = false;
+  for (const dial of ['inner', 'outer']) {
+    const gap = knob.values[dial] - shown[dial];
+    if (Math.abs(gap) < 0.002) shown[dial] = knob.values[dial];
+    else { shown[dial] += gap * (1 - Math.exp(-dt / (EASE_MS / 3))); moving = true; }
+  }
+  demo.shown = { ...shown };
+  drawKnobs(ctx, { ...knob.values, inner: shown.inner, outer: shown.outer, last, now });
+  if (moving || (last && now - last.time < 500)) redraw();
+  else lastFrame = 0;
 }
 function redraw() { if (!queued) { queued = true; requestAnimationFrame(draw); } }
 $('picture').width = $('picture').height = SIZE;
@@ -98,13 +114,20 @@ $('copy').onclick = async () => {
 
 // pretend knob buttons
 const pc = $('pretendControls');
-pc.querySelector('.p-outer-ccw').onclick = () => mock.turn(Number(dialNumber('outer')), -1);
-pc.querySelector('.p-outer-cw').onclick = () => mock.turn(Number(dialNumber('outer')), 1);
-pc.querySelector('.p-inner-ccw').onclick = () => mock.turn(Number(dialNumber('inner')), -1);
-pc.querySelector('.p-inner-cw').onclick = () => mock.turn(Number(dialNumber('inner')), 1);
+// The pretend buttons only work while the pretend knob is the one connected. If they are clicked
+// at any other time (for example while a real knob is connected), say so instead of failing.
+const withMock = (action) => () => {
+  if (!mock || knob.usb !== mock.usb) { log('the pretend buttons drive the pretend knob: click "Try without hardware" first'); return; }
+  action(mock);
+};
+const turnPretend = (dial, direction) => withMock((m) => m.turn(Number(dialNumber(dial)), direction));
+pc.querySelector('.p-outer-ccw').onclick = turnPretend('outer', -1);
+pc.querySelector('.p-outer-cw').onclick = turnPretend('outer', 1);
+pc.querySelector('.p-inner-ccw').onclick = turnPretend('inner', -1);
+pc.querySelector('.p-inner-cw').onclick = turnPretend('inner', 1);
 const push = pc.querySelector('.p-push');
-push.onpointerdown = () => mock.press();
-push.onpointerup = push.onpointerleave = () => { if (knob.values.push) mock.release(); };
+push.onpointerdown = withMock((m) => m.press());
+push.onpointerup = push.onpointerleave = () => { if (mock && knob.usb === mock.usb && knob.values.push) mock.release(); };
 
 // a knob allowed on an earlier visit: open it without a click (always redoes the hello and the set-up)
 if (!mock && support.usb) run(() => knob.reconnect());

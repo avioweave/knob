@@ -1,4 +1,6 @@
 body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
+/* An element's own display rule would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
 header, main { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 h1 small, h3 small { color: #8b949e; font-weight: 400; }
 button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid #3a4048; background: #21262d; color: #e6edf3; cursor: pointer; }
