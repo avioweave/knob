@@ -1,3 +1,5 @@
+<a href="https://avioweave.github.io/"><img src="https://avioweave.github.io/brand/avioweave-icon-rounded.svg" width="32" height="32" alt="AvioWeave" align="left"></a>
+
 # AvioWeave Knob
 
 ![AvioWeave Knob: From browser to cockpit. A black box with two stacked knobs and a USB-C port.](docs/social-preview-640.jpg)
