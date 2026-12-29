@@ -6,6 +6,8 @@ AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
+**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+
 This library reads a **Sim Innovations Knobster V2** straight from a web page over **WebUSB**: two knobs stacked on
 the same center, a smaller **top knob** that also pushes in as a **button**, and a larger **bottom knob** under it.
 Click **Connect knob**, pick the knob, and the page gets plain events: `turn` (which knob, +1 or -1 per click),
