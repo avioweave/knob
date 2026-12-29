@@ -9,7 +9,7 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 test('VERSION matches package.json', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.equal(VERSION, pkg.version);
-  assert.equal(pkg.name, '@lewismoten/avioweave-knob');
+  assert.equal(pkg.name, '@avioweave/knob');
 });
 
 test('pretend knob: rings turn, push presses, through the default mapping', async () => {

@@ -6,7 +6,7 @@ AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator p
 of open-source libraries that connects physical flight simulator hardware to web browsers, enabling cross-platform
 cockpit integration without manufacturer-specific desktop software.
 
-**See the family together:** [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://lewismoten.github.io/avioweave-sim/
+**See the family together:** [AvioWeave Sim](https://github.com/avioweave/sim) is a browser sim where you drive and fly a real county (Warren County, Virginia). Live demo: https://avioweave.github.io/sim/ All AvioWeave libraries: https://github.com/avioweave and https://avioweave.github.io/
 
 This library reads a **Sim Innovations Knobster V2** straight from a web page over **WebUSB**: two knobs stacked on
 the same center, a smaller **top knob** that also pushes in as a **button**, and a larger **bottom knob** under it.
@@ -133,7 +133,7 @@ MCS shares out to small makers; linux-hardware.org names the subsystem "Sim Inno
 
 ## Try the demo
 
-Live demo: **https://lewismoten.github.io/avioweave-knob/** (Chrome or Edge; WebUSB needs a secure page).
+Live demo: **https://avioweave.github.io/knob/** (Chrome or Edge; WebUSB needs a secure page).
 
 Or serve the folder through any web server (static files, relative paths) and open it in Chrome or Edge:
 
@@ -160,11 +160,11 @@ Teach, raw reports, Gamepad API fallback, and a read-only USB description).
 
 ## Install
 
-The package name is **`@lewismoten/avioweave-knob`**. It is plain ES modules with no build step, so you can also copy
+The package name is **`@avioweave/knob`**. It is plain ES modules with no build step, so you can also copy
 the `src/` folder into your project.
 
 ```js
-import { Knobster } from '@lewismoten/avioweave-knob';
+import { Knobster } from '@avioweave/knob';
 ```
 
 ## Connect and read the knob
