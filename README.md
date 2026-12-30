@@ -2,6 +2,9 @@
 
 # AvioWeave Knob
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 ![AvioWeave Knob: From browser to cockpit. A black box with two stacked knobs and a USB-C port.](docs/social-preview-640.jpg)
 
 AvioWeave Knob. Part of the AvioWeave family of browser-based flight simulator peripherals. AvioWeave is a collection
